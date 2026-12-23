@@ -1,0 +1,16 @@
+{
+  "name": "smart-accountant-app",
+  "version": "2.0.0",
+  "description": "المحاسب الذكي - تطبيق أندرويد",
+  "private": true,
+  "scripts": {
+    "build": "echo Web assets ready in www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

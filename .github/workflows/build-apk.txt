@@ -1,0 +1,72 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Add Android platform and sync web files
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Copy app icons to Android res folders
+        run: |
+          for DIR in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p android/app/src/main/res/$DIR
+            cp www/icon-512.png android/app/src/main/res/$DIR/ic_launcher.png
+            cp www/icon-512.png android/app/src/main/res/$DIR/ic_launcher_round.png
+            cp www/icon-512.png android/app/src/main/res/$DIR/ic_launcher_foreground.png
+          done
+
+      - name: Add Microphone & Camera permissions
+        shell: python
+        run: |
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              s = f.read()
+          perms = (
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+              '    <uses-permission android:name="android.permission.CAMERA" />\n'
+              '    <uses-permission android:name="android.permission.INTERNET" />\n'
+          )
+          if "RECORD_AUDIO" not in s:
+              s = s.replace("<application", perms + "    <application", 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(s)
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartAccountant-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
